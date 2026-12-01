@@ -1,0 +1,11 @@
+{
+  "PoolName": "sd-tracker-users",
+  "UsernameAttributes": ["email"],
+  "AutoVerifiedAttributes": ["email"],
+  "Policies": {"PasswordPolicy": {"MinimumLength": 8, "RequireLowercase": true, "RequireNumbers": true, "RequireUppercase": false, "RequireSymbols": false}},
+  "Schema": [{"Name": "name", "AttributeDataType": "String", "Mutable": true, "Required": true}],
+  "LambdaConfig": {"PreSignUp": "arn:aws:lambda:ap-southeast-2:036486582533:function:sd-tracker-api"},
+  "AccountRecoverySetting": {"RecoveryMechanisms": [{"Priority": 1, "Name": "verified_email"}]},
+  "VerificationMessageTemplate": {"DefaultEmailOption": "CONFIRM_WITH_CODE", "EmailSubject": "Your System Design Prep Tracker code", "EmailMessage": "Your verification code is {####}"},
+  "UserPoolTags": {"app": "sd-tracker"}
+}

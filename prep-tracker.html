@@ -1,0 +1,433 @@
+<title>System Design Prep Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: a bold gradient hero holds the roadmap as an architecture diagram (white phase cards that fill with colour);
+   below it the study group, a toolbar with the colour-theme picker, then one accordion card per phase. */
+:root{
+  --a1:#FF4D6D; --a2:#FF8A3D; --a3:#FFC94D; --accent:#E11D48;
+  --surface:#FFFFFF; --surface-2:#F6F7FB; --ink:#151A2D; --muted:#5B6478; --line:#E3E7F0; --track:#E8EBF3;
+  --node:rgba(255,255,255,.94); --node-ink:#151A2D; --node-muted:#5B6478; --wire:rgba(255,255,255,.75);
+  --warn:#B45309; --danger:#BE123C;
+  --shadow-border:0 0 0 1px rgba(0,0,0,.05),0 1px 2px -1px rgba(0,0,0,.06),0 4px 12px 0 rgba(0,0,0,.05);
+  --shadow-hover:0 0 0 1px rgba(0,0,0,.07),0 2px 4px -1px rgba(0,0,0,.08),0 8px 20px 0 rgba(0,0,0,.08);
+  --sans:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bg:color-mix(in srgb,var(--a1) 6%,#F7F8FC);
+}
+:root[data-palette="ocean"]{--a1:#06B6D4; --a2:#3B82F6; --a3:#6366F1; --accent:#2563EB}
+:root[data-palette="aurora"]{--a1:#8B5CF6; --a2:#EC4899; --a3:#F59E0B; --accent:#C026D3}
+:root[data-palette="lime"]{--a1:#059669; --a2:#10B981; --a3:#A3E635; --accent:#047857}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --surface:color-mix(in srgb,var(--a1) 9%,#17131B); --surface-2:color-mix(in srgb,var(--a1) 15%,#1C1720);
+  --ink:#F7F2F4; --muted:color-mix(in srgb,var(--a2) 22%,#ABA2AE); --line:color-mix(in srgb,var(--a1) 24%,#2B2430); --track:color-mix(in srgb,var(--a1) 20%,#2A2330);
+  --node:rgba(255,255,255,.94); --node-ink:#1A1420; --node-muted:#5E5464; --wire:rgba(255,255,255,.7);
+  --warn:#F5B65A; --danger:#FB7185;
+  --shadow-border:0 0 0 1px color-mix(in srgb,var(--a1) 22%,transparent),0 8px 24px -12px rgba(0,0,0,.6);
+  --shadow-hover:0 0 0 1px color-mix(in srgb,var(--a1) 38%,transparent),0 10px 28px -12px rgba(0,0,0,.7);
+  --bg:color-mix(in srgb,var(--a1) 6%,#0E0B11); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --surface:color-mix(in srgb,var(--a1) 9%,#17131B); --surface-2:color-mix(in srgb,var(--a1) 15%,#1C1720);
+  --ink:#F7F2F4; --muted:color-mix(in srgb,var(--a2) 22%,#ABA2AE); --line:color-mix(in srgb,var(--a1) 24%,#2B2430); --track:color-mix(in srgb,var(--a1) 20%,#2A2330);
+  --node:rgba(255,255,255,.94); --node-ink:#1A1420; --node-muted:#5E5464; --wire:rgba(255,255,255,.7);
+  --warn:#F5B65A; --danger:#FB7185;
+  --shadow-border:0 0 0 1px color-mix(in srgb,var(--a1) 22%,transparent),0 8px 24px -12px rgba(0,0,0,.6);
+  --shadow-hover:0 0 0 1px color-mix(in srgb,var(--a1) 38%,transparent),0 10px 28px -12px rgba(0,0,0,.7);
+  --bg:color-mix(in srgb,var(--a1) 6%,#0E0B11); color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;font-variant-numeric:tabular-nums;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 64px;transition:background .3s}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* hero: radius 28 = node radius 14 + 14 of breathing room */
+.hero{position:relative;isolation:isolate;color:#fff;border-radius:28px;padding:30px 30px 28px;overflow:hidden;
+  background:linear-gradient(135deg,var(--a1) 0%,var(--a2) 55%,var(--a3) 100%);box-shadow:0 24px 48px -28px color-mix(in srgb,var(--a1) 70%,transparent)}
+.hero::before,.auth::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.2) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.2) 1px,transparent 1px);background-size:24px 24px;background-position:-1px -1px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 28px;flex-wrap:wrap}
+.hero h1{font-size:clamp(30px,4.8vw,44px);line-height:1.04;margin:0;font-weight:800;letter-spacing:-.035em;max-width:13ch}
+.score{text-align:right}
+.score .pct{font-size:clamp(48px,7.5vw,72px);font-weight:800;line-height:.9;letter-spacing:-.045em}
+.score .of{color:rgba(255,255,255,.9);font-size:14px;font-weight:600;margin-top:6px}
+.lede{margin:12px 0 0;color:rgba(255,255,255,.92);max-width:60ch;font-weight:500}
+.viewing{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.22);font-size:13.5px;font-weight:600;color:#fff;backdrop-filter:blur(6px)}
+.viewing img{width:24px;height:24px;border-radius:50%;margin-left:-8px;outline:1px solid rgba(255,255,255,.3)}
+
+/* roadmap map */
+.map{--gap:24px;margin-top:26px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--gap)}
+.node{all:unset;box-sizing:border-box;position:relative;cursor:pointer;border-radius:14px;padding:12px 13px;min-height:80px;color:var(--node-ink);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 34%,var(--node)) calc(var(--p,0)*1%),var(--node) calc(var(--p,0)*1%));
+  box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 16px -6px rgba(0,0,0,.25);backdrop-filter:blur(8px);
+  display:flex;flex-direction:column;justify-content:space-between;gap:6px;grid-row:var(--r);grid-column:var(--col);transition:background .4s ease,transform .15s,box-shadow .15s}
+.node:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(0,0,0,.1),0 12px 24px -8px rgba(0,0,0,.3)}
+.node:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.node b{font-size:13.5px;font-weight:800;line-height:1.25;display:flex;gap:7px;align-items:center}
+.node b::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.node span{font-size:12.5px;color:var(--node-muted);font-weight:600}
+.node.full span{color:var(--node-ink)}
+.node::after{content:"";position:absolute;background:var(--wire);border-radius:2px}
+.node[data-dir=right]::after{left:100%;top:50%;width:var(--gap);height:2px}
+.node[data-dir=left]::after{right:100%;top:50%;width:var(--gap);height:2px}
+.node[data-dir=down]::after{top:100%;left:50%;height:var(--gap);width:2px}
+.node[data-dir=none]::after{display:none}
+
+/* panels: radius 22 = person row 14 + 8 */
+.panel{background:linear-gradient(180deg,color-mix(in srgb,var(--a1) 7%,var(--surface)),var(--surface) 120px);border-radius:22px;padding:18px 20px;box-shadow:var(--shadow-border)}
+.panel h2{font-size:16px;margin:0 0 10px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.panel h2 small{font-size:13px;font-weight:600;color:var(--muted)}
+.people{display:flex;flex-direction:column;gap:4px}
+.person{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 10px;border-radius:14px}
+.person.active{background:color-mix(in srgb,var(--a1) 9%,var(--surface))}
+.person img{width:34px;height:34px;border-radius:50%;grid-row:span 2;outline:1px solid rgba(0,0,0,.1);outline-offset:-1px}
+.person .nm{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person .meta{grid-column:2;display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--muted);font-weight:600}
+.person button{grid-row:span 2}
+.bar{flex:1;height:7px;border-radius:99px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--a1),var(--a2));border-radius:99px;transition:width .4s ease}
+.hint{font-size:13px;color:var(--muted);margin:10px 0 0;max-width:70ch}
+
+/* toolbar */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.search{flex:1 1 260px;min-width:0;position:relative}
+.search input{width:100%;padding:12px 14px 12px 40px;border-radius:14px;border:0;background:var(--surface);color:var(--ink);font:inherit;box-shadow:var(--shadow-border)}
+.search input:focus{outline:2px solid var(--accent);outline-offset:0}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted)}
+button,.toggle{font:inherit;font-size:13.5px;font-weight:700;padding:9px 14px;border-radius:12px;border:0;background:var(--surface);color:var(--ink);cursor:pointer;box-shadow:var(--shadow-border);transition:box-shadow .15s ease-out}
+button:hover,.toggle:hover{box-shadow:var(--shadow-hover)}
+button:disabled{cursor:default;opacity:.55;box-shadow:none}
+.quiet{background:transparent;box-shadow:none}
+.quiet:hover{background:var(--surface-2);box-shadow:none}
+.danger{color:var(--danger)}
+.toggle{display:inline-flex;align-items:center;gap:8px}
+.toggle input{accent-color:var(--accent);margin:0}
+.swatches{display:flex;gap:10px;align-items:center;padding:7px 12px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow-border)}
+.sw{position:relative;width:24px;height:24px;padding:0;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.08);transition:transform .15s}
+.sw::after{content:"";position:absolute;top:50%;left:50%;width:34px;height:34px;transform:translate(-50%,-50%)}
+.sw:hover{transform:scale(1.1);box-shadow:0 0 0 1px rgba(0,0,0,.1)}
+.sw[aria-pressed="true"],.sw[aria-pressed="true"]:hover{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.sw[data-p=sunset]{background:linear-gradient(135deg,#FF4D6D,#FF8A3D,#FFC94D)}
+.sw[data-p=ocean]{background:linear-gradient(135deg,#06B6D4,#3B82F6,#6366F1)}
+.sw[data-p=aurora]{background:linear-gradient(135deg,#8B5CF6,#EC4899,#F59E0B)}
+.sw[data-p=lime]{background:linear-gradient(135deg,#059669,#10B981,#A3E635)}
+.note{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;padding:10px 14px;border-radius:14px;background:var(--surface);box-shadow:0 0 0 1.5px var(--warn)}
+.status{font-size:13px;color:var(--muted);font-weight:500}
+
+/* phases */
+#phases{display:flex;flex-direction:column;gap:12px}
+details.phase{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 8%,var(--surface)),var(--surface) 55%);border-radius:22px;overflow:hidden;box-shadow:var(--shadow-border);transition:box-shadow .15s ease-out}
+details.phase:hover{box-shadow:var(--shadow-hover)}
+details.phase>summary{list-style:none;cursor:pointer;padding:14px 18px;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px;align-items:center}
+details.phase>summary::-webkit-details-marker{display:none}
+.ring{--p:0;width:42px;height:42px;border-radius:50%;position:relative;display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--muted);
+  background:conic-gradient(var(--c) calc(var(--p)*1%),var(--track) 0)}
+.ring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--surface)}
+.ring span{position:relative}
+.phase.complete .ring{color:var(--c)}
+.pt b{display:block;font-size:16px;font-weight:800;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt span{font-size:13px;color:var(--muted);font-weight:500}
+.pcount{font-size:13.5px;color:var(--muted);white-space:nowrap;font-weight:600}
+.chev{width:18px;height:18px;color:var(--muted);transition:transform .2s}
+details[open] .chev{transform:rotate(180deg)}
+.phase-body{border-top:1px solid var(--line);padding:6px 18px 16px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 6%,var(--surface)),var(--surface) 140px)}
+.group h3{font-size:13.5px;color:color-mix(in srgb,var(--c) 70%,var(--ink));margin:16px 0 4px;font-weight:800}
+.group ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:2px 14px}
+.group label{display:flex;gap:11px;align-items:flex-start;padding:8px;border-radius:12px;cursor:pointer}
+.group label:hover{background:color-mix(in srgb,var(--c) 8%,var(--surface))}
+.group input[type=checkbox]{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:1px 0 0;flex:none;border-radius:6px;border:2px solid color-mix(in srgb,var(--c) 45%,var(--line));background:var(--surface);display:grid;place-items:center;cursor:pointer;transition:background .15s,border-color .15s}
+.group input[type=checkbox]::after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px) scale(0);transition:transform .15s}
+.group input[type=checkbox]:checked{background:var(--c);border-color:var(--c)}
+.group input[type=checkbox]:checked::after{transform:rotate(45deg) translate(-1px,-1px) scale(1)}
+.group input[type=checkbox]:disabled{cursor:default}
+.group .t{flex:1;min-width:0;font-size:14.5px;font-weight:500}
+.group li.done .t{color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--c) 50%,transparent)}
+.group .d{font-size:12px;color:color-mix(in srgb,var(--c) 75%,var(--ink));white-space:nowrap;margin-top:2px;font-weight:700}
+.rowbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+
+@media (max-width:720px){
+  .map{grid-template-columns:repeat(2,minmax(0,1fr));--gap:10px}
+  .node{grid-row:auto;grid-column:auto;min-height:72px}
+  .node::after{display:none}
+  .score{text-align:left}
+}
+@media (max-width:520px){
+  .hero{padding:24px 18px;border-radius:24px}
+  details.phase>summary{grid-template-columns:auto minmax(0,1fr) auto;padding:12px 14px}
+  .pcount{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <section class="hero" aria-label="Your roadmap">
+    <div class="head">
+      <h1>System Design Prep Tracker</h1>
+      <div class="score"><div class="pct" id="pct">0%</div><div class="of" id="of">0 of 0 topics</div></div>
+    </div>
+    <p class="lede">Every topic from the roadmap deck, in study order. Tick what you finish and watch each phase fill in.</p>
+    <div class="viewing" id="viewing">Your progress</div>
+    <nav class="map" id="map" aria-label="Phases in study order"></nav>
+  </section>
+
+  <section class="panel" id="groupCard" hidden aria-label="Study group">
+    <h2>Study group <small id="groupCount"></small></h2>
+    <div class="people" id="people"></div>
+    <p class="hint">To add a friend, share this page with them from the Share menu with permission to make changes. Each person signs in and ticks their own topics. Everyone can see the whole group's progress.</p>
+  </section>
+
+  <div class="note" id="otherBanner" hidden><span id="otherText"></span><button id="backMine">Back to my progress</button></div>
+
+  <div class="toolbar">
+    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q" placeholder="Search topics, like Kafka or LRU cache" aria-label="Search topics"></label>
+    <label class="toggle"><input type="checkbox" id="hide"> Hide finished</label>
+    <button id="expand">Expand all</button>
+    <div class="swatches" role="group" aria-label="Colour theme"><button class="sw" data-p="sunset" aria-label="Sunset colours" title="Sunset"></button><button class="sw" data-p="ocean" aria-label="Ocean colours" title="Ocean"></button><button class="sw" data-p="aurora" aria-label="Aurora colours" title="Aurora"></button><button class="sw" data-p="lime" aria-label="Lime colours" title="Lime"></button></div>
+    <button id="reset" class="quiet danger">Clear my ticks</button>
+  </div>
+  <div class="note" id="confirmBox" hidden><span>Clear all of your ticks? This can't be undone.</span><button id="yesReset" class="danger">Clear my ticks</button><button id="noReset">Keep them</button></div>
+  <div class="status" id="status">Loading saved progress…</div>
+
+  <main id="phases"></main>
+</div>
+
+<script>
+const PLAN = [
+ {id:"p0", c:"#F59E0B", tag:"Weeks 1 to 3", title:"Foundations", groups:[
+  ["Networking",["OSI vs TCP/IP model","TCP vs UDP and the 3-way handshake","HTTP/1.1 vs HTTP/2 vs HTTP/3 (QUIC)","DNS resolution and TLS / HTTPS","What happens when you type google.com"]],
+  ["Operating systems",["Process vs thread, context switch","Locks, deadlock, semaphores","Memory, paging, virtual memory","I/O models: blocking, non-blocking, epoll"]],
+  ["Databases (DBMS)",["SQL joins and normalisation (1NF–BCNF)","Indexes: B-tree, composite, covering","ACID, isolation levels, locking","Query plans and slow-query tuning"]],
+  ["OOP",["Encapsulation, inheritance, polymorphism","SOLID, DRY, KISS, YAGNI","Composition over inheritance","UML class and sequence diagrams"]],
+  ["Numbers and estimation",["Latency numbers every engineer should know","Back-of-envelope QPS and storage estimation","Availability nines (99.9% → 99.999%)"]]]},
+ {id:"dsa", c:"#64748B", tag:"Alongside every phase", title:"DSA", groups:[
+  ["Topics",["Arrays, strings, hashing","Two pointers, sliding window, binary search","Stacks, queues, linked lists","Trees, BST, heaps, tries","Graphs: BFS, DFS, topological sort, Dijkstra","Recursion, backtracking, greedy","Dynamic programming"]],
+  ["Practice",["Finish a sheet: Striver A2Z or NeetCode 150"]]]},
+ {id:"p1", c:"#0EA5E9", tag:"Weeks 4 to 7", title:"Building blocks", groups:[
+  ["Core components",["Load balancers: L4 vs L7, algorithms, health checks","CDN: push vs pull, cache-control","Message queues: Kafka vs RabbitMQ vs SQS","API gateway","Rate limiter algorithms","Forward vs reverse proxy","Consistent hashing and virtual nodes"]],
+  ["Caching",["Cache-aside, write-through, write-back, write-around","Eviction: LRU, LFU, TTL","Code an LRU cache","Stampede, hot keys, invalidation, bloom filters"]],
+  ["APIs and communication",["REST vs GraphQL vs gRPC","WebSockets, SSE, webhooks","Pagination, idempotency keys, versioning, auth"]],
+  ["Backend internals",["Connection pooling (HikariCP, PgBouncer)","Thread pools, event loops, virtual threads","JVM memory: heap, stacks, metaspace","Garbage collection and p99 pauses"]],
+  ["Kafka internals",["Partitions and message ordering","Offsets and commit timing","Consumer groups and rebalancing","Acks, min.insync.replicas, durability","Exactly-once, retries, dead-letter topics"]]]},
+ {id:"p2", c:"#10B981", tag:"Weeks 8 to 10", title:"Data layer", groups:[
+  ["Choosing and scaling",["Choose a database by access pattern","Scaling path: cache → replicas → partition → shard","Replication: leader-follower, multi-leader, quorums","Sharding keys and hot partitions"]],
+  ["Database internals",["MVCC and VACUUM","Write-ahead log (WAL)","B-tree vs LSM tree","Isolation levels and anomalies","Change data capture (Debezium)"]]]},
+ {id:"p3", c:"#8B5CF6", tag:"Weeks 11 to 13", title:"Distributed systems", groups:[
+  ["Concepts",["CAP and PACELC","Consistency models","Consensus: Raft, Paxos, leader election","2PC vs Saga vs outbox pattern","Unique IDs: UUID vs Snowflake","Clocks and ordering: Lamport, vector clocks","Delivery guarantees and idempotency","Bloom filter, HyperLogLog, geohash, quadtree"]],
+  ["Reliability and architecture",["Monolith vs microservices, event-driven, CQRS","Retries with backoff, circuit breaker, bulkhead","Metrics, logs, traces; SLI / SLO / SLA"]],
+  ["Cloud and security",["Map components to AWS / GCP / Azure services","AuthN vs AuthZ, OAuth 2.0, JWT","Encryption, secrets, least-privilege IAM","OWASP Top 10, WAF and DDoS basics"]],
+  ["Production engineering",["Four golden signals and SLO alerts","Incident response and postmortems","Disaster recovery: RPO, RTO, multi-region","Rolling, blue-green and canary deploys","Capacity planning and load testing"]]]},
+ {id:"p4", c:"#F43F5E", tag:"Weeks 6 to 16, in parallel", title:"Low-level design", groups:[
+  ["Concepts",["SOLID with a code example for each","Creational patterns: Singleton, Factory, Builder","Structural patterns: Adapter, Decorator, Facade, Proxy","Behavioural patterns: Strategy, Observer, State, Command","Thread safety and concurrency","Timed 90-minute machine-coding practice"]],
+  ["Machine-coding problems",["Parking lot","Splitwise","BookMyShow","Elevator system","Snake and ladder","Vending machine","LRU cache","Rate limiter","Chess / Tic-tac-toe","Logger framework","Library management","Cab booking (Uber)","Food ordering app","In-memory key-value store","Pub-sub / message queue","Inventory / cart"]]]},
+ {id:"p5", c:"#6366F1", tag:"Weeks 14 to 20", title:"High-level design", groups:[
+  ["Method",["7-step HLD framework, timed","Worked example: URL shortener","Worked example: chat system (WhatsApp)"]],
+  ["Level 1, warm-up",["URL shortener / Pastebin","Rate limiter","Unique ID generator","Key-value store","Notification service","Parking-lot booking"]],
+  ["Level 2, core",["WhatsApp / chat system","Instagram / news feed","Typeahead autocomplete","Web crawler","BookMyShow ticketing","Dropbox / Google Drive","Leaderboard (Dream11)"]],
+  ["Level 3, advanced",["YouTube / Netflix streaming","Uber / Ola ride matching","Google Docs collaboration","Payment system / UPI","Distributed cache / queue","Google Maps / nearby search","Ad click aggregation"]],
+  ["Indian-scale systems",["Hotstar live cricket","UPI payments","Flipkart Big Billion Days flash sale","IRCTC Tatkal booking","Swiggy / Zomato delivery","Zerodha Kite trading"]]]},
+ {id:"p6", c:"#14B8A6", tag:"Weeks 15 to 24", title:"Capstone and mocks", groups:[
+  ["Capstone project",["Milestone 1: monolith with PostgreSQL","Milestone 2: Redis cache and rate limiter","Milestone 3: split services, Kafka events, outbox","Milestone 4: Docker, CI/CD, cloud deploy","Milestone 5: dashboards, load test, failure test","README with architecture diagram and results"]],
+  ["Reading",["Designing Data-Intensive Applications","System Design Interview Vol 1","System Design Interview Vol 2","Head First Design Patterns"]],
+  ["Interview readiness",["Mock interview 1","Mock interview 2","Mock interview 3","Explain CAP, sharding, caching, queues without notes","Estimate QPS and storage in under 3 minutes"]]]},
+ {id:"qs", c:"#F97316", tag:"Revision", title:"Most-asked questions", groups:[
+  ["Rapid-fire concepts",["Vertical vs horizontal scaling","CAP theorem with an example","SQL vs NoSQL choice","How consistent hashing works","Cache invalidation pitfalls","What happens when you type google.com","Load-balancing algorithms, L4 vs L7","Making an API idempotent","Sharding and hot partitions","Kafka vs RabbitMQ; queue vs pub/sub","Optimistic vs pessimistic locking","Strong vs eventual consistency","Rate-limiting algorithms","Monolith vs microservices","Saga vs 2PC","How a CDN reduces latency"]],
+  ["Trade-off answers",["Why put a queue between services","Preventing double payment","Fan-out on write vs read","Stopping overselling in a flash sale","Scaling WebSocket connections"]]]},
+ {id:"ai", c:"#EC4899", tag:"Months 7 to 14", title:"AI track", groups:[
+  ["Python",["Core Python: data types, functions, OOP","Generators, decorators, context managers","Type hints, Pydantic, async / await","pytest, logging, httpx","NumPy, Pandas, Matplotlib","FastAPI service"]],
+  ["Maths and classical ML",["Linear algebra basics","Probability and statistics","Calculus and gradient descent","scikit-learn regression and classification","Trees, random forest, XGBoost","Model metrics: precision, recall, F1, ROC-AUC"]],
+  ["Deep learning",["PyTorch training loop","CNNs, RNNs, embeddings","Attention and transformers","Hugging Face models"]],
+  ["GenAI and agents",["Prompting and structured output","RAG: chunking, embeddings, vector DBs","Hybrid search and re-ranking","Fine-tuning basics: LoRA / QLoRA","Tool calling and the agent loop","Agent memory and multi-agent hand-offs","MCP tools","Evals, guardrails and tracing"]],
+  ["AI system design",["Design a RAG chatbot over documents","LLM gateway: routing, rate limits, fallbacks","Semantic caching and cost control"]],
+  ["Portfolio projects",["Data-analysis dashboard","Prediction API","Image classifier","RAG over your documents","Multi-tool research agent","Production AI service"]]]},
+];
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
+const ALL = [];
+PLAN.forEach(p => p.groups.forEach(([, items]) => items.forEach(t => ALL.push({pid:p.id, id:p.id+"--"+slug(t)}))));
+const TOTAL = ALL.length;
+const $ = id => document.getElementById(id);
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+
+
+const PALETTES = ["sunset","ocean","aurora","lime"];
+function applyPalette(p){
+  if (!PALETTES.includes(p)) p = "sunset";
+  document.documentElement.dataset.palette = p;
+  document.querySelectorAll(".sw").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === p)));
+  try { localStorage.setItem("sdt-palette", p); } catch {}
+}
+document.querySelectorAll(".sw").forEach(b => b.addEventListener("click", () => applyPalette(b.dataset.p)));
+{ let p = "sunset"; try { p = localStorage.getItem("sdt-palette") || "sunset"; } catch {} applyPalette(p); }
+
+let mine = {}, docs = {}, me = null, user = null, db = null, viewing = null, canWrite = true, localOnly = false;
+const shown = () => (viewing && viewing !== me) ? (docs[viewing] || {}) : mine;
+const readOnly = () => !canWrite || (viewing && viewing !== me);
+const countFor = (d, pid) => ALL.filter(x => (!pid || x.pid === pid) && d[x.id]).length;
+const status = (m, warn) => { const s = $("status"); s.textContent = m; s.style.color = warn ? "var(--warn)" : ""; };
+
+function build(){
+  const map = $("map"), main = $("phases");
+  PLAN.forEach((p, i) => {
+    const n = ALL.filter(x => x.pid === p.id).length;
+    // snake layout: first five left to right, last five right to left
+    const r = i < 5 ? 1 : 2, col = i < 5 ? i + 1 : 10 - i;
+    const dir = i === 4 ? "down" : i === PLAN.length - 1 ? "none" : i < 5 ? "right" : "left";
+    const node = document.createElement("button"); node.className = "node"; node.dataset.pid = p.id; node.dataset.dir = dir;
+    node.style.cssText = "--c:" + p.c + ";--r:" + r + ";--col:" + col;
+    const b = document.createElement("b"); b.textContent = p.title;
+    const s = document.createElement("span"); s.textContent = "0 of " + n;
+    node.append(b, s);
+    node.addEventListener("click", () => { const d = $(p.id); d.open = true; d.scrollIntoView({behavior:"smooth", block:"start"}); });
+    map.appendChild(node);
+
+    const d = document.createElement("details"); d.className = "phase"; d.id = p.id; d.style.setProperty("--c", p.c);
+    const sum = document.createElement("summary");
+    sum.innerHTML = '<div class="ring"><span></span></div><div class="pt"><b></b><span></span></div><span class="pcount"></span>' + CHEV;
+    sum.querySelector(".pt b").textContent = p.title;
+    sum.querySelector(".pt span").textContent = p.tag + ", " + n + " topics";
+    d.appendChild(sum);
+    const body = document.createElement("div"); body.className = "phase-body";
+    p.groups.forEach(([g, items]) => {
+      const gr = document.createElement("div"); gr.className = "group";
+      const h = document.createElement("h3"); h.textContent = g; gr.appendChild(h);
+      const ul = document.createElement("ul");
+      items.forEach(t => {
+        const id = p.id + "--" + slug(t);
+        const li = document.createElement("li"); li.dataset.id = id; li.dataset.text = t.toLowerCase();
+        const lab = document.createElement("label");
+        const cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "cb-" + id;
+        cb.addEventListener("change", () => toggle(id, cb.checked));
+        const sp = document.createElement("span"); sp.className = "t"; sp.textContent = t;
+        const dt = document.createElement("span"); dt.className = "d";
+        lab.append(cb, sp, dt); li.appendChild(lab); ul.appendChild(li);
+      });
+      gr.appendChild(ul); body.appendChild(gr);
+    });
+    const rb = document.createElement("div"); rb.className = "rowbtns";
+    const a = document.createElement("button"); a.className = "quiet"; a.textContent = "Tick the whole phase"; a.addEventListener("click", () => setPhase(p.id, true));
+    const c = document.createElement("button"); c.className = "quiet"; c.textContent = "Untick the phase"; c.addEventListener("click", () => setPhase(p.id, false));
+    rb.append(a, c); body.appendChild(rb);
+    d.appendChild(body); main.appendChild(d);
+  });
+}
+
+const fmtDate = v => { try { return new Date(v + "T00:00:00").toLocaleDateString([], {day:"numeric", month:"short"}); } catch { return ""; } };
+
+function render(){
+  const d = shown(), q = $("q").value.trim().toLowerCase(), hide = $("hide").checked, ro = readOnly();
+  const n = countFor(d);
+  $("pct").textContent = Math.round(100*n/TOTAL) + "%";
+  $("of").textContent = n + " of " + TOTAL + " topics";
+  PLAN.forEach(p => {
+    const tot = ALL.filter(x => x.pid === p.id).length, k = countFor(d, p.id), pc = Math.round(100*k/tot);
+    const node = document.querySelector('.node[data-pid="' + p.id + '"]');
+    node.style.setProperty("--p", pc); node.classList.toggle("full", k === tot);
+    node.querySelector("span").textContent = k === tot ? "Done" : k + " of " + tot;
+    node.setAttribute("aria-label", p.title + ", " + k + " of " + tot + " topics done");
+    const det = $(p.id);
+    det.classList.toggle("complete", k === tot);
+    const r = det.querySelector(".ring"); r.style.setProperty("--p", pc); r.querySelector("span").textContent = pc + "%";
+    det.querySelector(".pcount").textContent = k + " of " + tot;
+    det.querySelector(".rowbtns").hidden = ro;
+    let vis = 0;
+    det.querySelectorAll("li").forEach(li => {
+      const v = d[li.dataset.id], on = !!v, cb = li.querySelector("input");
+      li.classList.toggle("done", on); cb.checked = on; cb.disabled = ro;
+      li.querySelector(".d").textContent = typeof v === "string" ? fmtDate(v) : "";
+      const show = (!q || li.dataset.text.includes(q)) && !(hide && on);
+      li.hidden = !show; if (show) vis++;
+    });
+    det.querySelectorAll(".group").forEach(g => g.hidden = !g.querySelector("li:not([hidden])"));
+    det.hidden = (q || hide) && vis === 0;
+    if (q && vis) det.open = true;
+  });
+  renderPeople();
+}
+
+async function renderPeople(){
+  if (!db || !me) { $("groupCard").hidden = true; return; }
+  const ids = Object.keys(docs).filter(id => id !== "main");
+  if (!ids.includes(me)) ids.unshift(me);
+  const ps = user ? await user.profiles(ids) : {};
+  const dataOf = id => id === me ? mine : (docs[id] || {});
+  ids.sort((a, b) => countFor(dataOf(b)) - countFor(dataOf(a)));
+  const cur = viewing || me, box = $("people"); box.textContent = "";
+  ids.forEach(id => {
+    const pct = Math.round(100*countFor(dataOf(id))/TOTAL);
+    const row = document.createElement("div"); row.className = "person" + (cur === id ? " active" : "");
+    const img = document.createElement("img"); img.alt = ""; if (ps[id]) img.src = ps[id].avatarUrl;
+    const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = id === me ? "You" : ((ps[id] && ps[id].name) || "Someone");
+    const meta = document.createElement("div"); meta.className = "meta";
+    const bar = document.createElement("div"); bar.className = "bar"; const bi = document.createElement("i"); bi.style.width = pct + "%"; bar.appendChild(bi);
+    const pt = document.createElement("span"); pt.textContent = pct + "%";
+    meta.append(bar, pt);
+    const btn = document.createElement("button"); btn.className = "quiet";
+    btn.textContent = cur === id ? "Showing" : "View"; btn.disabled = cur === id;
+    btn.addEventListener("click", () => { viewing = id === me ? null : id; render(); window.scrollTo({top:0, behavior:"smooth"}); });
+    row.append(img, nm, btn, meta); box.appendChild(row);
+  });
+  $("groupCount").textContent = ids.length === 1 ? "Just you so far" : ids.length + " people";
+  $("groupCard").hidden = false;
+  const other = viewing && viewing !== me, who = other ? ((ps[viewing] && ps[viewing].name) || "A friend") : "";
+  const v = $("viewing"); v.textContent = "";
+  if (other) { const im = document.createElement("img"); im.alt = ""; if (ps[viewing]) im.src = ps[viewing].avatarUrl; v.append(im, who + "'s progress"); }
+  else v.append("Your progress");
+  $("otherBanner").hidden = !other;
+  $("otherText").textContent = other ? "You're looking at " + who + "'s ticks. Only they can change them." : "";
+}
+
+const today = () => new Date().toISOString().slice(0,10);
+function toggle(id, on){ if (readOnly()) return; if (on) mine[id] = today(); else delete mine[id]; render(); save(); }
+function setPhase(pid, on){ if (readOnly()) return; ALL.filter(x => x.pid === pid).forEach(x => { if (on) { if (!mine[x.id]) mine[x.id] = today(); } else delete mine[x.id]; }); render(); save(); }
+
+let timer = null, saving = false, again = false, dirty = false;
+function save(){ dirty = true; clearTimeout(timer); timer = setTimeout(flush, 600); }
+async function flush(){
+  if (localOnly) { try { localStorage.setItem("sd-tracker", JSON.stringify(mine)); status("Saved in this browser only"); } catch { status("Couldn't save in this browser", true); } dirty = false; return; }
+  if (saving) { again = true; return; }
+  saving = true; again = false;
+  try { await db.doc("progress/" + me).set({done: mine, updatedAt: new Date().toISOString()}); if (!again) dirty = false; status("Saved at " + new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"})); }
+  catch (e) {
+    if (e && (e.code === "invalid_argument" || e.code === "not_granted")) { canWrite = false; render(); status("You can view this page but not tick topics. Ask the owner to share it with permission to make changes.", true); }
+    else status("Couldn't save just now. Your ticks will save with your next change.", true);
+  }
+  saving = false; if (again) flush();
+}
+function goLocal(msg){ localOnly = true; try { const v = JSON.parse(localStorage.getItem("sd-tracker") || "{}"); if (v && typeof v === "object") mine = v; } catch {} render(); status(msg); }
+
+build(); render();
+$("q").addEventListener("input", render);
+$("hide").addEventListener("change", render);
+$("expand").addEventListener("click", () => { const ds = [...document.querySelectorAll("details.phase")], open = ds.some(d => !d.open); ds.forEach(d => d.open = open); $("expand").textContent = open ? "Collapse all" : "Expand all"; });
+$("reset").addEventListener("click", () => { if (!readOnly()) $("confirmBox").hidden = false; });
+$("noReset").addEventListener("click", () => $("confirmBox").hidden = true);
+$("yesReset").addEventListener("click", () => { mine = {}; $("confirmBox").hidden = true; render(); save(); });
+$("backMine").addEventListener("click", () => { viewing = null; render(); });
+
+(async () => {
+  try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch { db = null; }
+  try { user = window.claude && window.claude.use ? await window.claude.use("user") : null; } catch { user = null; }
+  me = user ? await user.id() : null;
+  if (!db || !me) { db = null; return goLocal("Progress is saved in this browser only. Sign in to keep it on every device."); }
+  if ((await user.can("data.write")) === false) canWrite = false;
+  let first = true, migrated = false;
+  const t = setTimeout(() => { if (first) status("Can't reach saved progress yet. Your ticks will save once it connects.", true); }, 10000);
+  db.collection("progress").onSnapshot(snap => {
+    if (!snap.metadata.fromCache) clearTimeout(t);
+    const next = {};
+    snap.docs.forEach(d => { const v = d.data(); if (v && v.done && typeof v.done === "object") next[d.id] = v.done; });
+    docs = next;
+    if (!dirty && !snap.metadata.hasPendingWrites) mine = {...(docs[me] || {})};
+    // carry over ticks saved by the first version of this page
+    if (!migrated && !snap.metadata.fromCache && !docs[me] && docs.main && Object.keys(docs.main).length && canWrite) {
+      migrated = true; user.isOwner().then(o => { if (o) { mine = {...docs.main}; render(); save(); } });
+    }
+    render();
+    if (first && !snap.metadata.fromCache) {
+      first = false;
+      if (!canWrite) status("You can view this page but not tick topics. Ask the owner to share it with permission to make changes.", true);
+      else status(docs[me] ? "Progress loaded. Ticks save automatically." : "Nothing ticked yet. Ticks save automatically.");
+    }
+  }, () => { clearTimeout(t); status("Saved progress is unavailable right now.", true); });
+})();
+</script>

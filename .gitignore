@@ -1,0 +1,10 @@
+# secrets and deploy artefacts - never commit
+aws/invite-code.txt
+aws/env.json
+aws/ids.txt
+aws/fn.zip
+aws/__pycache__/
+__pycache__/
+node_modules/
+*.pyc
+~$*.pptx
